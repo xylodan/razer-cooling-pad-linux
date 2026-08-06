@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "razer-cooling-pad-linux"
-version = "0.1.0"
+version = "0.2.0"
 description = "Linux temperature-based fan control for the Razer Laptop Cooling Pad RC21-02300"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,6 +15,7 @@ keywords = ["razer", "linux", "cooling-pad", "fan-control", "hidraw"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
+  "Environment :: X11 Applications",
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
   "Topic :: System :: Hardware :: Hardware Drivers",
@@ -29,9 +30,15 @@ Source = "https://github.com/xylodan/razer-cooling-pad-linux"
 
 [project.scripts]
 razer-cooling-pad = "razer_cooling_pad.cli:main"
+razer-cooling-pad-gui = "razer_cooling_pad.gui:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[dependency-groups]
+dev = [
+    "ruff==0.16.1",
+]

@@ -23,7 +23,19 @@ class FanCurveTests(unittest.TestCase):
 
     def test_rejects_non_increasing_temperatures(self):
         with self.assertRaisesRegex(ValueError, "strictly increasing"):
-            FanCurve([(60.0, 1000), (60.0, 1500)])
+            FanCurve([(60.0, 1200), (60.0, 1600)])
+
+    def test_rejects_single_point_curve(self):
+        with self.assertRaisesRegex(ValueError, "at least two"):
+            FanCurve([(60.0, 1200)])
+
+    def test_rejects_curve_rpm_outside_hardware_steps(self):
+        with self.assertRaisesRegex(ValueError, "50-RPM steps"):
+            FanCurve([(40.0, 525), (70.0, 2000)])
+
+    def test_rejects_more_points_than_the_gui_can_safely_render(self):
+        with self.assertRaisesRegex(ValueError, "at most 20"):
+            FanCurve([(float(index), 1000) for index in range(21)])
 
     def test_rejects_rpm_outside_device_limits(self):
         with self.assertRaisesRegex(ValueError, "500.*3200"):
@@ -31,9 +43,10 @@ class FanCurveTests(unittest.TestCase):
 
     def test_rejects_non_finite_temperature_points(self):
         for temperature in (float("nan"), float("inf"), float("-inf")):
-            with self.subTest(temperature=temperature):
-                with self.assertRaisesRegex(ValueError, "finite"):
-                    FanCurve([(temperature, 600), (80.0, 3000)])
+            with self.subTest(temperature=temperature), self.assertRaisesRegex(
+                ValueError, "finite"
+            ):
+                FanCurve([(temperature, 600), (80.0, 3000)])
 
 
 if __name__ == "__main__":

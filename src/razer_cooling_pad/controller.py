@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-from .curve import FanCurve, MAX_RPM
+from .curve import MAX_RPM, FanCurve
 
 
 class Pad(Protocol):

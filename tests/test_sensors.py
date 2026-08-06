@@ -34,11 +34,12 @@ class SensorTests(unittest.TestCase):
             self.assertEqual(sensor.path, package / "temp")
 
     def test_auto_discovery_raises_when_no_cpu_sensor_exists(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaises(SensorNotFound):
-                discover_sensor(
-                    thermal_root=Path(directory), hwmon_root=Path(directory) / "none"
-                )
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(
+            SensorNotFound
+        ):
+            discover_sensor(
+                thermal_root=Path(directory), hwmon_root=Path(directory) / "none"
+            )
 
 
 if __name__ == "__main__":

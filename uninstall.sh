@@ -17,8 +17,11 @@ remove_group=false
 if command -v systemctl >/dev/null 2>&1; then
     systemctl disable --now "$SERVICE" >/dev/null 2>&1 || true
 fi
-rm -rf "$DEST"
 rm -f /usr/local/bin/razer-cooling-pad \
+    /usr/local/bin/razer-cooling-pad-gui \
+    /usr/local/libexec/razer-cooling-pad-config-helper \
+    /usr/local/share/applications/razer-cooling-pad.desktop \
+    /usr/share/polkit-1/actions/org.xylodan.razer-cooling-pad.policy \
     /etc/udev/rules.d/99-razer-cooling-pad.rules \
     /etc/systemd/system/razer-cooling-pad.service
 
@@ -36,5 +39,6 @@ fi
 if [ "$remove_group" = true ] && command -v getent >/dev/null 2>&1 && getent group razerpad >/dev/null; then
     groupdel razerpad
 fi
+rm -rf "$DEST"
 
 printf '%s\n' "Uninstalled razer-cooling-pad-linux."

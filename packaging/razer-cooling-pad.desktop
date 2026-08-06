@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Razer Cooling Pad
+Comment=Adjust cooling-pad fan settings and monitor controller status
+TryExec=razer-cooling-pad-gui
+Exec=razer-cooling-pad-gui
+Icon=utilities-system-monitor
+Terminal=false
+Categories=Settings;HardwareSettings;System;
+Keywords=Razer;cooling;fan;temperature;RPM;
+StartupNotify=true

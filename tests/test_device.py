@@ -27,9 +27,10 @@ class DeviceDiscoveryTests(unittest.TestCase):
             )
 
     def test_raises_clear_error_when_pad_is_missing(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaises(DeviceNotFound):
-                discover_device(sysfs_root=Path(directory))
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(
+            DeviceNotFound
+        ):
+            discover_device(sysfs_root=Path(directory))
 
 
 class CoolingPadTests(unittest.TestCase):

@@ -20,8 +20,10 @@ loop without Synapse or a kernel module.
 - Automatic discovery of the correct HID feature interface
 - CPU package sensor discovery, with explicit sensor-path override
 - Maximum-speed failsafe after three consecutive sensor failures
-- dedicated `razerpad` user/group permissions and an optional hardened systemd service
-- No third-party runtime dependencies
+- Desktop GUI with live temperature/RPM status, presets, manual control, and an editable curve graph
+- Persistent settings and start-on-boot control
+- Dedicated `razerpad` user/group permissions and a hardened systemd service
+- No third-party Python runtime dependencies
 
 RGB and the pad's Synapse Smart-mode profiles are not currently implemented.
 The daemon provides equivalent adaptive behavior by calculating the desired
@@ -34,8 +36,16 @@ git clone https://github.com/xylodan/razer-cooling-pad-linux.git
 cd razer-cooling-pad-linux
 sudo ./install.sh
 sudo razer-cooling-pad discover
-sudo razer-cooling-pad auto --once --verbose
+sudo razer-cooling-pad daemon --once
 sudo systemctl enable --now razer-cooling-pad.service
+razer-cooling-pad-gui
+```
+
+The GUI uses Python's Tk interface and Polkit for narrow, authenticated settings
+changes. On Ubuntu desktop these are normally available; if not, install them:
+
+```bash
+sudo apt install python3-tk policykit-1
 ```
 
 Check the service:
@@ -47,7 +57,33 @@ journalctl -u razer-cooling-pad.service -f
 
 The installer creates a locked-down `razerpad` system user and group. The
 systemd service runs as that user and is allowed to access only hidraw character
-devices; interactive commands still use `sudo`.
+devices. The GUI itself remains unprivileged; applying settings invokes a fixed,
+input-validating helper through Polkit. Configuration is stored in
+`/etc/razer-cooling-pad.conf`, while live status is published under
+`/run/razer-cooling-pad/status.json`.
+
+## Desktop GUI
+
+Open **Razer Cooling Pad** from the application menu or run:
+
+```bash
+razer-cooling-pad-gui
+```
+
+The panel provides:
+
+- live CPU temperature, commanded RPM, mode, and service status;
+- Quiet, Balanced, Performance, and **Away (mining)** presets;
+- an editable temperature/RPM curve with a live graph—every preset is only a starting point, and every temperature and RPM point can be tuned;
+- manual fixed-RPM mode;
+- configurable sampling interval;
+- start-on-boot control and one-click default restoration.
+
+Changes are staged locally until **Apply settings** is selected. Polkit then asks
+for administrator authentication, validates the complete configuration, writes it
+atomically, and restarts only the cooling-pad service. The whole GUI never runs as
+root. “Commanded RPM” is the value confirmed by the pad's software protocol, not a
+separate physical tachometer measurement.
 
 ## Disable or uninstall
 
@@ -58,13 +94,18 @@ sudo systemctl disable --now razer-cooling-pad.service
 ```
 
 Remove the service, udev rule, launcher, installed Python files, and dedicated
-user/group (safe to run more than once):
+user/group (safe to run more than once). The uninstaller preserves
+`/etc/razer-cooling-pad.conf` so tuned curves survive a reinstall:
 
 ```bash
 sudo ./uninstall.sh
 ```
 
 ## CLI
+
+The installed service owns automatic control. Stop it before issuing direct
+foreground `set` or `auto` commands, then start it again afterward, so two control
+loops cannot overwrite each other.
 
 Discover hardware:
 

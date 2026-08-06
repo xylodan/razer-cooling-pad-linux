@@ -1,8 +1,9 @@
 """Temperature-to-RPM fan curves."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
+from itertools import pairwise
 
 MIN_RPM = 500
 MAX_RPM = 3200
@@ -20,13 +21,17 @@ class FanCurve:
 
     def __init__(self, points: list[tuple[float, int]] | tuple[tuple[float, int], ...]):
         normalized = tuple((float(temp), int(rpm)) for temp, rpm in points)
-        if not normalized:
-            raise ValueError("fan curve must contain at least one point")
+        if len(normalized) < 2:
+            raise ValueError("fan curve must contain at least two points")
+        if len(normalized) > 20:
+            raise ValueError("fan curve must contain at most 20 points")
         if any(not math.isfinite(temp) for temp, _ in normalized):
             raise ValueError("curve temperatures must be finite")
         if any(not MIN_RPM <= rpm <= MAX_RPM for _, rpm in normalized):
             raise ValueError(f"RPM must be between {MIN_RPM} and {MAX_RPM}")
-        if any(right[0] <= left[0] for left, right in zip(normalized, normalized[1:])):
+        if any(rpm % RPM_STEP for _, rpm in normalized):
+            raise ValueError(f"curve RPM values must use {RPM_STEP}-RPM steps")
+        if any(right[0] <= left[0] for left, right in pairwise(normalized)):
             raise ValueError("temperatures must be strictly increasing")
         object.__setattr__(self, "points", normalized)
 

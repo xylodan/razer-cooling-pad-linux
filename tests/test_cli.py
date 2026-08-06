@@ -2,7 +2,13 @@ import unittest
 from argparse import Namespace
 from unittest.mock import patch
 
-from razer_cooling_pad.cli import DEFAULT_CURVE, build_parser, run_auto
+from razer_cooling_pad.cli import (
+    DEFAULT_CURVE,
+    build_parser,
+    run_auto,
+    run_daemon_command,
+)
+from razer_cooling_pad.config import ControllerConfig
 from razer_cooling_pad.sensors import SensorNotFound
 
 
@@ -23,22 +29,23 @@ class CliTests(unittest.TestCase):
         self.assertEqual(args.sensor, "/sys/class/thermal/thermal_zone6/temp")
 
     def _auto_args(self, **overrides):
-        values = dict(
-            device=None,
-            sensor=None,
-            curve=DEFAULT_CURVE,
-            interval=2.0,
-            once=True,
-            verbose=False,
-        )
+        values = {
+            "device": None,
+            "sensor": None,
+            "curve": DEFAULT_CURVE,
+            "interval": 2.0,
+            "once": True,
+            "verbose": False,
+        }
         values.update(overrides)
         return Namespace(**values)
 
     def test_auto_rejects_non_finite_interval(self):
         for interval in (float("nan"), float("inf"), float("-inf")):
-            with self.subTest(interval=interval):
-                with self.assertRaisesRegex(ValueError, "finite"):
-                    run_auto(self._auto_args(interval=interval))
+            with self.subTest(interval=interval), self.assertRaisesRegex(
+                ValueError, "finite"
+            ):
+                run_auto(self._auto_args(interval=interval))
 
     @patch("razer_cooling_pad.cli._sensor", side_effect=SensorNotFound("missing"))
     @patch("razer_cooling_pad.cli._pad")
@@ -59,6 +66,25 @@ class CliTests(unittest.TestCase):
         result = run_auto(self._auto_args())
         self.assertNotEqual(result, 0)
         pad_factory.return_value.set_rpm.assert_not_called()
+
+    @patch("razer_cooling_pad.cli.run_daemon")
+    @patch("razer_cooling_pad.cli._pad")
+    @patch("razer_cooling_pad.cli.load_config")
+    def test_daemon_manual_mode_does_not_discover_sensor(
+        self, load, pad_factory, daemon_runner
+    ):
+        load.return_value = ControllerConfig(mode="manual", manual_rpm=1400)
+        args = build_parser().parse_args(["daemon", "--once"])
+        with patch("razer_cooling_pad.cli._sensor") as sensor_factory:
+            result = run_daemon_command(args)
+        self.assertEqual(result, daemon_runner.return_value)
+        sensor_factory.assert_not_called()
+        daemon_runner.assert_called_once()
+
+    def test_daemon_uses_fixed_config_and_status_defaults(self):
+        args = build_parser().parse_args(["daemon"])
+        self.assertEqual(args.config, "/etc/razer-cooling-pad.conf")
+        self.assertEqual(args.status_file, "/run/razer-cooling-pad/status.json")
 
 
 if __name__ == "__main__":
