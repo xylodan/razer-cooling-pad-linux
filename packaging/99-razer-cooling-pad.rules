@@ -1,0 +1,2 @@
+# Razer Laptop Cooling Pad RC21-02300 (1532:0f43)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0f43", MODE="0660", GROUP="razerpad"

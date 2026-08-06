@@ -1,0 +1,2 @@
+#!/bin/sh
+exec env PYTHONPATH=/opt/razer-cooling-pad-linux/src /usr/bin/python3 -m razer_cooling_pad "$@"

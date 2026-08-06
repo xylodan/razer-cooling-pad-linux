@@ -1,0 +1,28 @@
+[Unit]
+Description=Temperature-based control for the Razer Laptop Cooling Pad
+Documentation=https://github.com/xylodan/razer-cooling-pad-linux
+
+[Service]
+Type=simple
+User=razerpad
+Group=razerpad
+ExecStart=/usr/local/bin/razer-cooling-pad auto
+Restart=on-failure
+RestartSec=3
+DevicePolicy=closed
+DeviceAllow=char-hidraw rw
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

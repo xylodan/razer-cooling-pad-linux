@@ -1,0 +1,69 @@
+import unittest
+
+from razer_cooling_pad.controller import Controller, SensorFailure
+from razer_cooling_pad.curve import FanCurve
+
+
+class FakeSensor:
+    def __init__(self, values):
+        self.values = iter(values)
+
+    def read_celsius(self):
+        value = next(self.values)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+
+class FakePad:
+    def __init__(self):
+        self.rpms = []
+
+    def set_rpm(self, rpm):
+        self.rpms.append(rpm)
+        return type("Response", (), {"rpm": rpm})()
+
+
+class ControllerTests(unittest.TestCase):
+    def test_applies_interpolated_curve(self):
+        pad = FakePad()
+        controller = Controller(
+            pad,
+            FakeSensor([50.0]),
+            FanCurve([(40, 600), (60, 1600)]),
+        )
+        sample = controller.step()
+        self.assertEqual(sample.rpm, 1100)
+        self.assertEqual(pad.rpms, [1100])
+
+    def test_does_not_resend_unchanged_speed(self):
+        pad = FakePad()
+        controller = Controller(
+            pad,
+            FakeSensor([50.0, 50.1]),
+            FanCurve([(40, 600), (60, 1600)]),
+        )
+        controller.step()
+        controller.step()
+        self.assertEqual(pad.rpms, [1100])
+
+    def test_uses_maximum_rpm_after_three_sensor_failures(self):
+        pad = FakePad()
+        error = OSError("sensor vanished")
+        controller = Controller(
+            pad,
+            FakeSensor([error, error, error]),
+            FanCurve([(40, 600), (80, 2800)]),
+        )
+        with self.assertRaises(SensorFailure):
+            controller.step()
+        with self.assertRaises(SensorFailure):
+            controller.step()
+        sample = controller.step()
+        self.assertTrue(sample.failsafe)
+        self.assertEqual(sample.rpm, 3200)
+        self.assertEqual(pad.rpms, [3200])
+
+
+if __name__ == "__main__":
+    unittest.main()
