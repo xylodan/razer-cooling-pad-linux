@@ -20,7 +20,7 @@ loop without Synapse or a kernel module.
 - Automatic discovery of the correct HID feature interface
 - CPU package sensor discovery, with explicit sensor-path override
 - Maximum-speed failsafe after three consecutive sensor failures
-- Desktop GUI with live temperature/RPM status, presets, manual control, and an editable curve graph
+- Graphical laptop cooling-pad control panel with live temperature/RPM status, presets, manual control, and an editable curve graph
 - Persistent settings and start-on-boot control
 - Dedicated `razerpad` user/group permissions and a hardened systemd service
 - No third-party Python runtime dependencies
@@ -62,7 +62,7 @@ input-validating helper through Polkit. Configuration is stored in
 `/etc/razer-cooling-pad.conf`, while live status is published under
 `/run/razer-cooling-pad/status.json`.
 
-## Desktop GUI
+## Graphical control panel
 
 Open **Razer Cooling Pad** from the application menu or run:
 
