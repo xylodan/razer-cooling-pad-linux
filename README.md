@@ -16,6 +16,7 @@ loop without Synapse or a kernel module.
 
 - Automatic CPU-temperature-to-RPM curve
 - Linear interpolation between curve points
+- Anti-pulsing temperature smoothing, RPM deadband, and asymmetric ramp limits
 - Fixed speeds from 500 to 3200 RPM in 50-RPM steps
 - Automatic discovery of the correct HID feature interface
 - CPU package sensor discovery, with explicit sensor-path override
@@ -152,7 +153,11 @@ The default curve is:
 ```
 
 Speeds are interpolated and rounded to the pad's 50-RPM resolution. Below the
-first point or above the last, the nearest endpoint is used.
+first point or above the last, the nearest endpoint is used. Automatic mode
+filters each sample into a moving control temperature, ignores isolated 50-RPM
+changes, limits increases to 200 RPM per update, and limits decreases to 100 RPM
+per update. The raw CPU temperature still appears in live status. A raw reading
+of 90 C or above bypasses smoothing and immediately commands maximum speed.
 
 ## Safety behavior
 
