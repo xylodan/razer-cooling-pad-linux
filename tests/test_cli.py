@@ -9,6 +9,7 @@ from razer_cooling_pad.cli import (
     run_daemon_command,
 )
 from razer_cooling_pad.config import ControllerConfig
+from razer_cooling_pad.controller import Sample
 from razer_cooling_pad.sensors import SensorNotFound
 
 
@@ -47,6 +48,10 @@ class CliTests(unittest.TestCase):
             ):
                 run_auto(self._auto_args(interval=interval))
 
+    def test_auto_rejects_interval_below_actuator_tick(self):
+        with self.assertRaisesRegex(ValueError, "0.25"):
+            run_auto(self._auto_args(interval=0.1))
+
     @patch("razer_cooling_pad.cli._sensor", side_effect=SensorNotFound("missing"))
     @patch("razer_cooling_pad.cli._pad")
     def test_sensor_discovery_failure_commands_failsafe_before_exit(
@@ -59,13 +64,47 @@ class CliTests(unittest.TestCase):
 
     @patch("razer_cooling_pad.cli._sensor")
     @patch("razer_cooling_pad.cli._pad")
-    def test_once_returns_nonzero_on_sensor_read_failure(
+    def test_once_commands_failsafe_on_first_sensor_read_failure(
         self, pad_factory, sensor_factory
     ):
         sensor_factory.return_value.read_celsius.side_effect = OSError("read failed")
         result = run_auto(self._auto_args())
-        self.assertNotEqual(result, 0)
-        pad_factory.return_value.set_rpm.assert_not_called()
+        self.assertEqual(result, 0)
+        pad_factory.return_value.set_rpm.assert_called_once_with(3200)
+
+    @patch("razer_cooling_pad.cli.Controller")
+    @patch("razer_cooling_pad.cli._sensor")
+    @patch("razer_cooling_pad.cli._pad")
+    def test_auto_once_requests_one_safe_slew_step(
+        self,
+        _pad_factory,
+        _sensor_factory,
+        controller_factory,
+    ):
+        controller_factory.return_value.step.return_value = Sample(50.0, 550, True)
+
+        result = run_auto(self._auto_args(once=True))
+
+        self.assertEqual(result, 0)
+        controller_factory.return_value.step.assert_called_once_with(one_shot=True)
+
+    @patch("razer_cooling_pad.cli.time.sleep", side_effect=KeyboardInterrupt)
+    @patch("razer_cooling_pad.cli.Controller")
+    @patch("razer_cooling_pad.cli._sensor")
+    @patch("razer_cooling_pad.cli._pad")
+    def test_auto_cli_uses_quarter_second_actuator_ticks(
+        self,
+        _pad_factory,
+        _sensor_factory,
+        controller_factory,
+        sleep,
+    ):
+        controller_factory.return_value.step.return_value = Sample(50.0, 900, False)
+
+        with self.assertRaises(KeyboardInterrupt):
+            run_auto(self._auto_args(once=False, interval=2.0))
+
+        sleep.assert_called_once_with(0.25)
 
     @patch("razer_cooling_pad.cli.run_daemon")
     @patch("razer_cooling_pad.cli._pad")

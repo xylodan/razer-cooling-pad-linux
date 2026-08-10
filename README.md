@@ -16,11 +16,11 @@ loop without Synapse or a kernel module.
 
 - Automatic CPU-temperature-to-RPM curve
 - Linear interpolation between curve points
-- Anti-pulsing temperature smoothing, RPM deadband, and asymmetric ramp limits
+- Direct temperature-curve targets with a four-second full-range fan slew limit
 - Fixed speeds from 500 to 3200 RPM in 50-RPM steps
 - Automatic discovery of the correct HID feature interface
 - CPU package sensor discovery, with explicit sensor-path override
-- Maximum-speed failsafe after three consecutive sensor failures
+- Immediate maximum-speed failsafe on a sensor read failure
 - Graphical laptop cooling-pad control panel with live temperature/RPM status, presets, manual control, and an editable curve graph
 - Persistent settings and start-on-boot control
 - Dedicated `razerpad` user/group permissions and a hardened systemd service
@@ -77,7 +77,7 @@ The panel provides:
 - Quiet, Balanced, Performance, and **Away (mining)** presets;
 - an editable temperature/RPM curve with a live graph—every preset is only a starting point, and every temperature and RPM point can be tuned;
 - manual fixed-RPM mode;
-- configurable sampling interval;
+- configurable steady-state status refresh interval;
 - start-on-boot control and one-click default restoration.
 
 Changes are staged locally until **Apply settings** is selected. Polkit then asks
@@ -153,16 +153,16 @@ The default curve is:
 ```
 
 Speeds are interpolated and rounded to the pad's 50-RPM resolution. Below the
-first point or above the last, the nearest endpoint is used. Automatic mode
-filters rising temperature at 25% per sample and falling temperature at 10% per
-sample. It ignores isolated 50-RPM changes and limits increases to 200 RPM per
-update. A decrease is allowed only when the calculated target stays at least
-200 RPM below the current command for five consecutive samples; it then steps
-down by 100 RPM. At the default two-second interval this provides a ten-second
-cooldown confirmation, which prevents the pad's own rapid cooling from causing
-immediate fan reversals. The raw CPU temperature still appears in live status.
-A raw reading of 90 C or above bypasses all filtering and immediately commands
-maximum speed.
+first point or above the last, the nearest endpoint is used. Every temperature
+sample maps directly to the selected curve; the controller does not filter,
+delay, or rewrite the target. Instead, ordinary fan changes are rate-limited at
+the actuator: a complete 500-to-3200 RPM transition is tapered over about four
+seconds, and smaller changes take proportionally less time. Automatic mode checks
+the sensor and advances the slew every 0.25 seconds; steady-state status-file
+writes remain limited by the configured refresh interval. The daemon reads the
+pad's current command when it starts, so applying a different preset also ramps
+from the existing speed. A raw reading of 90 C or above bypasses the ramp and
+immediately commands maximum speed.
 
 ## Safety behavior
 
@@ -170,8 +170,7 @@ maximum speed.
 - Every response must match the report, transaction, class, command, reserved
   byte, supported RPM range, requested RPM, Razer status `0x02`, and checksum.
 - Failure to discover a temperature sensor commands 3200 RPM before exit.
-- A transient sensor error does not alter the fan.
-- After three consecutive sensor errors, the controller commands 3200 RPM.
+- A sensor read error immediately commands 3200 RPM.
 - If the daemon exits, the pad retains its last commanded speed; it does not
   command the fan off.
 

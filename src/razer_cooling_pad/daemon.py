@@ -11,8 +11,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .config import ControllerConfig
-from .controller import Controller, Pad, Sensor, SensorFailure
+from .controller import Controller, Pad, Sensor
 from .curve import parse_curve
+
+AUTO_CONTROL_INTERVAL = 0.25
 
 
 def write_status(
@@ -67,7 +69,7 @@ def run_control_once(
         return
     if sensor is None:
         raise ValueError("automatic mode requires a temperature sensor")
-    sample = Controller(pad, sensor, parse_curve(config.curve)).step()
+    sample = Controller(pad, sensor, parse_curve(config.curve)).step(one_shot=True)
     write_status(
         status_path,
         mode="auto",
@@ -85,6 +87,7 @@ def run_daemon(
     *,
     once: bool = False,
     sleeper: Callable[[float], None] = time.sleep,
+    monotonic: Callable[[], float] = time.monotonic,
 ) -> int:
     config = config.validated()
     if config.mode == "manual":
@@ -96,10 +99,22 @@ def run_daemon(
     if sensor is None:
         raise ValueError("automatic mode requires a temperature sensor")
 
-    controller = Controller(pad, sensor, parse_curve(config.curve))
+    controller = Controller(
+        pad,
+        sensor,
+        parse_curve(config.curve),
+        monotonic=monotonic,
+    )
+    last_status_at: float | None = None
     while True:
-        try:
-            sample = controller.step()
+        sample = controller.step(one_shot=once)
+        now = monotonic()
+        if (
+            sample.changed
+            or sample.failsafe
+            or last_status_at is None
+            or now - last_status_at >= config.interval
+        ):
             write_status(
                 status_path,
                 mode="auto",
@@ -107,16 +122,7 @@ def run_daemon(
                 temperature_c=sample.temperature_c,
                 failsafe=sample.failsafe,
             )
-        except SensorFailure as exc:
-            write_status(
-                status_path,
-                mode="auto",
-                rpm=controller.last_rpm,
-                temperature_c=None,
-                error=str(exc),
-            )
-            if once:
-                return 1
+            last_status_at = now
         if once:
             return 0
-        sleeper(config.interval)
+        sleeper(min(config.interval, AUTO_CONTROL_INTERVAL))
