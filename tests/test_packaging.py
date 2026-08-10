@@ -1,10 +1,16 @@
 import unittest
 from pathlib import Path
 
+from razer_cooling_pad import __version__
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class PackagingTests(unittest.TestCase):
+    def test_runtime_version_matches_package_metadata(self):
+        metadata = (ROOT / "pyproject.toml").read_text()
+        self.assertIn(f'version = "{__version__}"', metadata)
+
     def test_service_runs_configured_daemon_with_runtime_directory(self):
         unit = (ROOT / "packaging/razer-cooling-pad.service").read_text()
         self.assertIn("ExecStart=/usr/local/bin/razer-cooling-pad daemon", unit)
