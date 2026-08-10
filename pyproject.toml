@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "razer-cooling-pad-linux"
-version = "0.3.0"
+version = "0.3.1"
 description = "Linux temperature-based fan control for the Razer Laptop Cooling Pad RC21-02300"
 readme = "README.md"
 requires-python = ">=3.10"

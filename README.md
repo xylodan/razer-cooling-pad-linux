@@ -154,10 +154,15 @@ The default curve is:
 
 Speeds are interpolated and rounded to the pad's 50-RPM resolution. Below the
 first point or above the last, the nearest endpoint is used. Automatic mode
-filters each sample into a moving control temperature, ignores isolated 50-RPM
-changes, limits increases to 200 RPM per update, and limits decreases to 100 RPM
-per update. The raw CPU temperature still appears in live status. A raw reading
-of 90 C or above bypasses smoothing and immediately commands maximum speed.
+filters rising temperature at 25% per sample and falling temperature at 10% per
+sample. It ignores isolated 50-RPM changes and limits increases to 200 RPM per
+update. A decrease is allowed only when the calculated target stays at least
+200 RPM below the current command for five consecutive samples; it then steps
+down by 100 RPM. At the default two-second interval this provides a ten-second
+cooldown confirmation, which prevents the pad's own rapid cooling from causing
+immediate fan reversals. The raw CPU temperature still appears in live status.
+A raw reading of 90 C or above bypasses all filtering and immediately commands
+maximum speed.
 
 ## Safety behavior
 
