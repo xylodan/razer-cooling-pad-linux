@@ -10,9 +10,9 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .config import BALANCED_CURVE, load_config
-from .controller import Controller, SensorFailure
+from .controller import Controller
 from .curve import MAX_RPM, parse_curve
-from .daemon import run_daemon
+from .daemon import AUTO_CONTROL_INTERVAL, run_daemon
 from .device import CoolingPad, discover_device
 from .sensors import SensorNotFound, TemperatureSensor, discover_sensor
 
@@ -67,8 +67,10 @@ def _sensor(path: str | None) -> TemperatureSensor:
 
 
 def run_auto(args: argparse.Namespace) -> int:
-    if not math.isfinite(args.interval) or args.interval <= 0:
-        raise ValueError("interval must be finite and greater than zero")
+    if not math.isfinite(args.interval) or args.interval < AUTO_CONTROL_INTERVAL:
+        raise ValueError(
+            f"interval must be finite and at least {AUTO_CONTROL_INTERVAL} seconds"
+        )
     pad = _pad(args.device)
     try:
         sensor = _sensor(args.sensor)
@@ -78,24 +80,19 @@ def run_auto(args: argparse.Namespace) -> int:
     controller = Controller(pad, sensor, parse_curve(args.curve))
     LOG.info("device=%s sensor=%s curve=%s", pad.path, sensor.path, args.curve)
     while True:
-        try:
-            sample = controller.step()
-            if args.verbose or sample.changed or sample.failsafe:
-                if sample.failsafe:
-                    LOG.error("sensor unavailable; failsafe fan=%d RPM", sample.rpm)
-                else:
-                    LOG.info(
-                        "temperature=%.1f C fan=%d RPM",
-                        sample.temperature_c,
-                        sample.rpm,
-                    )
-        except SensorFailure as exc:
-            LOG.warning("transient sensor read failure: %s", exc)
-            if args.once:
-                return 1
+        sample = controller.step(one_shot=args.once)
+        if args.verbose or sample.changed or sample.failsafe:
+            if sample.failsafe:
+                LOG.error("sensor unavailable; failsafe fan=%d RPM", sample.rpm)
+            else:
+                LOG.info(
+                    "temperature=%.1f C fan=%d RPM",
+                    sample.temperature_c,
+                    sample.rpm,
+                )
         if args.once:
             return 0
-        time.sleep(args.interval)
+        time.sleep(min(args.interval, AUTO_CONTROL_INTERVAL))
 
 
 def run_daemon_command(args: argparse.Namespace) -> int:
