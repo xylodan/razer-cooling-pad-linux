@@ -32,7 +32,7 @@ RPM in Linux.
 ## Quick start
 
 ```bash
-git clone https://github.com/xylodan/razer-cooling-pad-linux.git
+git clone https://github.com/xylogg/razer-cooling-pad-linux.git
 cd razer-cooling-pad-linux
 sudo ./install.sh
 sudo razer-cooling-pad discover
@@ -45,7 +45,7 @@ The GUI uses Python's Tk interface and Polkit for narrow, authenticated settings
 changes. On Ubuntu desktop these are normally available; if not, install them:
 
 ```bash
-sudo apt install python3-tk policykit-1
+sudo apt install python3-tk polkitd pkexec
 ```
 
 Check the service:

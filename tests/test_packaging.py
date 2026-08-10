@@ -38,10 +38,18 @@ class PackagingTests(unittest.TestCase):
     def test_installer_root_owns_application_code_and_validates_service_identity(self):
         installer = (ROOT / "install.sh").read_text()
         self.assertIn('chown -R root:root "$DEST"', installer)
-        self.assertIn("Existing razerpad user must be a locked system account", installer)
-        self.assertIn("Existing razerpad group must use a nonzero system GID", installer)
+        self.assertIn(
+            "Existing razerpad user must be a locked system account", installer
+        )
+        self.assertIn(
+            "Existing razerpad group must use a nonzero system GID", installer
+        )
         self.assertIn("Existing razerpad group has unexpected members", installer)
         self.assertIn("primary_gid", installer)
+
+    def test_installer_accepts_group_entry_with_no_supplementary_members(self):
+        installer = (ROOT / "install.sh").read_text()
+        self.assertIn("group_members=${4-}", installer)
 
     def test_installer_records_account_provenance_immediately(self):
         installer = (ROOT / "install.sh").read_text()

@@ -66,7 +66,7 @@ IFS=:
 set -- $group_entry
 IFS=$old_ifs
 group_gid=$3
-group_members=$4
+group_members=${4-}
 if [ "$group_gid" -le 0 ] || [ "$group_gid" -ge 1000 ]; then
     echo "Existing razerpad group must use a nonzero system GID" >&2
     exit 1
@@ -144,5 +144,5 @@ if ! /usr/bin/python3 -c 'import tkinter' >/dev/null 2>&1; then
     echo "GUI dependency missing. On Ubuntu: sudo apt install python3-tk" >&2
 fi
 if ! command -v pkexec >/dev/null 2>&1; then
-    echo "GUI authorization helper missing. On Ubuntu: sudo apt install policykit-1" >&2
+    echo "GUI authorization helper missing. On Ubuntu: sudo apt install polkitd pkexec" >&2
 fi
