@@ -36,6 +36,58 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(sample.rpm, 1100)
         self.assertEqual(pad.rpms, [1100])
 
+    def test_smooths_short_temperature_spikes(self):
+        pad = FakePad()
+        controller = Controller(
+            pad,
+            FakeSensor([50.0, 60.0]),
+            FanCurve([(40, 600), (60, 1600)]),
+        )
+        controller.step()
+        sample = controller.step()
+        self.assertEqual(sample.rpm, 1250)
+        self.assertEqual(pad.rpms, [1100, 1250])
+
+    def test_ignores_one_step_rpm_changes(self):
+        pad = FakePad()
+        controller = Controller(
+            pad,
+            FakeSensor([50.0, 51.0]),
+            FanCurve([(40, 600), (60, 1600)]),
+            smoothing_factor=1.0,
+        )
+        controller.step()
+        sample = controller.step()
+        self.assertEqual(sample.rpm, 1100)
+        self.assertEqual(pad.rpms, [1100])
+
+    def test_limits_rpm_changes_and_slows_decreases_more_than_increases(self):
+        pad = FakePad()
+        controller = Controller(
+            pad,
+            FakeSensor([50.0, 80.0, 40.0]),
+            FanCurve([(40, 600), (80, 2600)]),
+            smoothing_factor=1.0,
+        )
+        controller.step()
+        rising = controller.step()
+        falling = controller.step()
+        self.assertEqual(rising.rpm, 1300)
+        self.assertEqual(falling.rpm, 1200)
+        self.assertEqual(pad.rpms, [1100, 1300, 1200])
+
+    def test_critical_raw_temperature_bypasses_smoothing_and_ramp_limit(self):
+        pad = FakePad()
+        controller = Controller(
+            pad,
+            FakeSensor([50.0, 90.0]),
+            FanCurve([(40, 600), (90, 2800)]),
+        )
+        controller.step()
+        sample = controller.step()
+        self.assertEqual(sample.rpm, 3200)
+        self.assertEqual(pad.rpms, [1050, 3200])
+
     def test_does_not_resend_unchanged_speed(self):
         pad = FakePad()
         controller = Controller(
